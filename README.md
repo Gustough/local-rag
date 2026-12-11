@@ -44,4 +44,4 @@ Llama gives it a 97% on this tiny QA set of 32 questions. I'd give it something 
 With the current setup, the small Qwen2.5 model produces coherent and fairly correct answers to simple questions. 
 Llama3.2, however, labels pretty much anything somewhat related to the gold-answer as correct. 
 
-The limitations include the small model sizes; ; plain vector search without reranking.
+Among the limitations are the small model sizes and plain vector search without reranking.
