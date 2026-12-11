@@ -1,0 +1,9 @@
+__pycache__/
+
+.rag_venv/
+
+chroma_db/
+database/
+
+results.json
+Hamlet_eval.json
