@@ -22,7 +22,7 @@ ollama pull hf.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M
 ollama pull hf.co/unsloth/Llama-3.2-1B-Instruct-GGUF:UD-Q4_K_XL
 ```
 
-Put PDFs in `documents/`. I've used a collection of Shakespeare's works together with this QA eval-set: Hananguyen12/QA-shakespeare-plays-dataset
+Put PDFs in `database/`. I've used a collection of Shakespeare's works together with this QA eval-set: Hananguyen12/QA-shakespeare-plays-dataset
 
 ## Usage
 
