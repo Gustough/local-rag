@@ -53,3 +53,6 @@ With the current setup, the small Qwen2.5 model produces coherent and fairly cor
 Llama3.2, however, labels pretty much anything somewhat related to the gold-answer as correct. 
 
 Among the limitations are the small model sizes and suboptimal chunking, where more than 1 chunk for top_k sometimes confuses the model, causing it to answer incorrectly, despite relevant chunks being retrieved and ranked high.
+
+# Next steps
+Fine tune a small judge model, bigger evaluation dataset, figure out chunking/retrieval settings to improve performance. 
