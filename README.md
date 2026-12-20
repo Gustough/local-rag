@@ -5,11 +5,11 @@ A small local RAG pipeline: ask questions about PDFs using small open models ser
 ## How it works
 
 - **Ingest:** extracts PDF text per page, chunks and embeds in batches and store in ChromaDB with source and page metadata. Existing files are skipped.
-- **Answer:** embeds your request, retrieves top 4 chunks, answers from that context only and cite sources.
+- **Answer:** embeds your request, retrieves n candidate chunks, reranks and selects top_k highest scoring to answer from that context only and cite sources.
 - **Evaluate:** a judge model scores answers 0/1 against gold answers, with output constrained to a JSON schema.
 - All model calls use Ollama's REST API (`/api/chat`, `/api/embed`) via Python `requests` (`scripts/llm.py`).
 
-Models: `nomic-embed-text` (embeddings), Qwen2.5-1.5B-Instruct (answers), Llama-3.2-1B-Instruct (judge).
+Models: `nomic-embed-text` (embeddings), cross-encoder/ms-marco-MiniLM-L-6-v2 (reranker), Qwen2.5-1.5B-Instruct (answers), Llama-3.2-1B-Instruct (judge).
 
 ## Setup
 
