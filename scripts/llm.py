@@ -24,11 +24,12 @@ def chat(model: str, prompt: str, schema: dict | None = None, options: dict | No
         "stream": False,
     }
     
-    chat_data = _post("/api/chat", payload)
-    
     if schema:
         payload["format"] = schema
     if options:
         payload["options"] = options
     # print(f"prompt tokens: {chat_data.get('prompt_eval_count')}")
+
+    chat_data = _post("/api/chat", payload)
+    
     return chat_data["message"]["content"]
