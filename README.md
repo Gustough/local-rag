@@ -30,7 +30,7 @@ ollama pull hf.co/unsloth/Llama-3.2-1B-Instruct-GGUF:UD-Q4_K_XL
 python scripts/download_models.py
 ```
 
-Put PDFs in `database/`. I've used a collection of Shakespeare's works together with this QA eval-set: Hananguyen12/QA-shakespeare-plays-dataset
+Create the folder `database/` and put the PDFs you want to use as the knowledge base in there. I've used a collection of Shakespeare's works.
 
 ## Usage
 
