@@ -1,6 +1,6 @@
 """ Scores the model's answers against the gold standard answers using a judge model.
 
-Run 'python scripts/eval.py' first to generate results.json, then run 'python scripts/rag.py eval' to evaluate.
+Run 'python scripts/rag.py eval' first to generate results.json, then run 'python scripts/eval.py' to evaluate.
 """
 
 import json
