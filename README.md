@@ -9,7 +9,14 @@ A small local RAG pipeline: ask questions about PDFs using small open models ser
 - **Evaluate:** a judge model scores answers 0/1 against gold answers, with output constrained to a JSON schema.
 - All model calls use Ollama's REST API (`/api/chat`, `/api/embed`) via Python `requests` (`scripts/llm.py`).
 
-Models: `nomic-embed-text` (embeddings), cross-encoder/ms-marco-MiniLM-L-6-v2 (reranker), Qwen2.5-1.5B-Instruct (answers), Llama-3.2-1B-Instruct (judge).
+### Models
+
+| Component | Model |
+|---|---|
+| Embeddings | `nomic-embed-text` |
+| Reranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` |
+| Answer Generation | `Qwen2.5-1.5B-Instruct` |
+| LLM Judge | `Llama-3.2-1B-Instruct` |
 
 ## Setup
 
