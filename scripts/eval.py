@@ -1,17 +1,15 @@
 """ Scores the model's answers against the gold standard answers using a judge model.
 
-Run 'python scripts/rag.py eval' first to generate results.json, then run 'python scripts/eval.py' to evaluate.
+Run 'python scripts/eval.py' first to generate results.json, then run 'python scripts/rag.py eval' to evaluate.
+    python scripts/eval.py --reeval  # overwrites existing judge scores
 """
 
 import json
-import textwrap 
+import textwrap
+import sys 
 
 from llm import chat
-
-RESULTS_FILE = "results.json"
-
-JUDGE_MODEL = "hf.co/unsloth/Llama-3.2-1B-Instruct-GGUF:UD-Q4_K_XL"
-JUDGE_SCHEMA = {"type": "integer", "minimum": 0, "maximum": 1}
+from config import JUDGE_MODEL, JUDGE_SCHEMA, RESULTS
 
 def build_prompt(question: str, model_answer: str, gold_answer: str) -> str:
     return textwrap.dedent(f"""\
@@ -35,17 +33,17 @@ def build_prompt(question: str, model_answer: str, gold_answer: str) -> str:
         """)
 
 def save(results: list[dict]) -> None:
-    with open(RESULTS_FILE, "w", encoding="utf-8") as f:
+    with open(RESULTS, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=4, ensure_ascii=False)
 
 def eval_results() -> None:
     print(f"Starting assessment...\nJudge model: {JUDGE_MODEL}")
  
-    with open(RESULTS_FILE, "r", encoding="utf-8") as f:
+    with open(RESULTS, "r", encoding="utf-8") as f:
         results = json.load(f)
  
     for i, entry in enumerate(results, start=1):
-        if "judge_score" in entry:
+        if "judge_score" in entry and not "--reeval" in sys.argv:
             print(f"Skipping {i}/{len(results)} (already judged)")
             continue
  
@@ -53,9 +51,9 @@ def eval_results() -> None:
  
         prompt = build_prompt(entry["question"], entry["model_answer"], entry["gold_answer"])
         reply = chat(JUDGE_MODEL, prompt, schema=JUDGE_SCHEMA, options={"temperature": 0})
-        entry["judge_score"] = int(reply)
+        entry["judge_score"] = int(reply) if reply.isdigit() else int(next(c for c in reply if c.isdigit())) # Small judge model sometimes returns something like '1.' or '1 - correct
  
-        save(results)  # keep progress after every question
+        save(results)
  
     scores = [e["judge_score"] for e in results if "judge_score" in e]
     if scores:

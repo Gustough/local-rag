@@ -6,26 +6,20 @@ Usage:
     python scripts/rag.py eval   # RAG answers evaluation questions, saves results.json and produces judge scores
 """ 
 
-from pathlib import Path
 import chromadb
 import sys
 import textwrap
+from sentence_transformers import CrossEncoder
 
 from llm import chat, embed
-
-DATABASE_DIR = Path("chroma_db")
-COLLECTION_NAME = "my_documents"
-EVAL_DATA = "Hamlet_eval.json"
-RESULTS = "results.json"
-
-LLM_MODEL = "hf.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF:Q4_K_M"
-LLM_OPTIONS = {"num_ctx": 8192, "temperature": 0}
-
-TOP_K = 4
-
-# RERANK_MODEL= "cross-encoder/ms-marco-MiniLM-L-6-v2"
+from config import DATABASE_DIR, COLLECTION_NAME, EVAL_DATA, RESULTS, LLM_MODEL, LLM_OPTIONS, TOP_K, FETCH_K, SHOW_CHUNKS, RERANK_MODEL_DIR, RERANK
 
 client = chromadb.PersistentClient(str(DATABASE_DIR))
+
+if RERANK and not RERANK_MODEL_DIR.exists():
+    sys.exit("Reranker not found. Run: python scripts/download_models.py")
+
+reranker = CrossEncoder(str(RERANK_MODEL_DIR)) if RERANK else None
 
 try:
     collection = client.get_collection(name=COLLECTION_NAME)
@@ -33,16 +27,30 @@ except Exception:
     sys.exit("No knowledge base found. Run scripts/ingest.py first.")
 
 def retrieve(question: str, top_k: int = TOP_K):
-    """Return the most relevant chunks, their metadata and distances."""
+    fetch_k = FETCH_K if RERANK else top_k
     query_embedding = embed([question])[0]
-    results = collection.query(query_embeddings=[query_embedding], n_results=top_k)
-    return results["documents"][0], results["metadatas"][0], results["distances"][0]
+    results = collection.query(query_embeddings=[query_embedding], n_results=fetch_k)
+    docs = results["documents"][0]
+    metas = results["metadatas"][0]
+    dists = results["distances"][0]
+
+    if RERANK:
+        scores = reranker.predict([(question, d) for d in docs])
+        order = sorted(range(len(docs)), key=lambda i: scores[i], reverse=True)[:top_k]
+        docs = [docs[i] for i in order]
+        metas = [metas[i] for i in order]
+        dists = [dists[i] for i in order]
+
+    return docs, metas, dists
 
 def generate(question: str, documents: list[str], metadatas: list[dict]) -> str:
-    """Answer the question using only the retrieved context."""
+    
+    order = sorted(
+        range(len(documents)),
+        key=lambda i: (metadatas[i]["source"], metadatas[i]["page"], metadatas[i]["chunk"]),
+    )
     context = "\n\n".join(
-        f"Source: {metadata['source']}\n{text}"
-        for text, metadata in zip(documents, metadatas)
+        f"Source: {metadatas[i]['source']}\n{documents[i]}" for i in order
     )
  
     prompt = textwrap.dedent(f"""\
@@ -61,8 +69,19 @@ def generate(question: str, documents: list[str], metadatas: list[dict]) -> str:
     return chat(LLM_MODEL, prompt, options=LLM_OPTIONS)
 
 
+def print_chunks(documents, metadatas, distances):
+    print("\nRETRIEVED CHUNKS:")
+    for i, (doc, meta, dist) in enumerate(zip(documents, metadatas, distances), start=1):
+        print(f"\n[{i}] {meta['source']} | page {meta['page']} | distance {dist:.4f}")
+        print("-" * 60)
+        print(doc)
+
 def chat_with_model(question: str, test: bool = False) -> str:
     documents, metadatas, distances = retrieve(question)
+    
+    if not test and SHOW_CHUNKS:
+        print_chunks(documents, metadatas, distances)
+    
     answer = generate(question, documents, metadatas)
  
     if not test:

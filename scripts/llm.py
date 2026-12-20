@@ -1,7 +1,5 @@
 import requests
- 
-OLLAMA_URL = "http://localhost:11434"
-TIMEOUT = 120
+from config import OLLAMA_URL, TIMEOUT
 
 def _post(endpoint: str, payload: dict) -> dict:
     response = requests.post(f"{OLLAMA_URL}{endpoint}", json=payload, timeout=TIMEOUT)
@@ -25,8 +23,12 @@ def chat(model: str, prompt: str, schema: dict | None = None, options: dict | No
         "messages": [{"role": "user", "content": prompt}],
         "stream": False,
     }
+    
+    chat_data = _post("/api/chat", payload)
+    
     if schema:
         payload["format"] = schema
     if options:
         payload["options"] = options
-    return _post("/api/chat", payload)["message"]["content"]
+    # print(f"prompt tokens: {chat_data.get('prompt_eval_count')}")
+    return chat_data["message"]["content"]

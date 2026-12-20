@@ -5,18 +5,13 @@ Usage:
     python scripts/ingest.py --rebuild  # wipes the collection and re-ingests everything
 """
 
-from pathlib import Path
 import chromadb
-from chunking_evaluation.chunking import RecursiveTokenChunker
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 import sys
 
 from llm import embed
-
-DOCUMENTS_DIR = Path("database")
-DATABASE_DIR = Path("chroma_db")
-COLLECTION_NAME = "my_documents"
-BATCH_SIZE = 32
+from config import DOCUMENTS_DIR, DATABASE_DIR, COLLECTION_NAME, BATCH_SIZE, CHUNK_SIZE, CHUNK_OVERLAP
 
 client = chromadb.PersistentClient(DATABASE_DIR)
 
@@ -30,7 +25,10 @@ collection = client.get_or_create_collection(
     name="my_documents"
 )
 
-recursive_chunker = RecursiveTokenChunker()
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=CHUNK_SIZE,
+    chunk_overlap=CHUNK_OVERLAP, 
+)
 
 def ingest_pdf(pdf_path):
     print(f"Processing: {pdf_path.name}")
@@ -44,7 +42,7 @@ def ingest_pdf(pdf_path):
 
         text = page.extract_text() or ""
 
-        chunks = recursive_chunker.split_text(text)
+        chunks = splitter.split_text(text)
 
         for chunk_number, chunk in enumerate(chunks):
 
@@ -60,8 +58,6 @@ def ingest_pdf(pdf_path):
         print("No extractable text found.")
         return
 
-
-
     embeddings = []
     for i in range(0, len(all_chunks), BATCH_SIZE):
         embeddings.extend(embed(all_chunks[i:i + BATCH_SIZE]))
@@ -71,12 +67,16 @@ def ingest_pdf(pdf_path):
         for meta in all_metadata
     ]
  
-    collection.upsert(
-        ids=ids,
-        documents=all_chunks,
-        embeddings=embeddings,
-        metadatas=all_metadata,
-    )
+    max_batch = client.get_max_batch_size()
+    
+    for i in range(0, len(all_chunks), max_batch):
+        s = slice(i, i + max_batch)
+        collection.upsert(
+            ids=ids[s],
+            documents=all_chunks[s],
+            embeddings=embeddings[s],
+            metadatas=all_metadata[s],
+        )
 
     print(f"Stored {len(all_chunks)} chunks.")
 
